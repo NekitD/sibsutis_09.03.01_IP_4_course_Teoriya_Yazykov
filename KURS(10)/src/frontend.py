@@ -8,7 +8,7 @@ from backend import (LAMBDA, EPS, GrammarError, parse_grammar, build_nka, nka_to
 
 
 # ====================================================================
-#                                GUI
+#       GUI
 # ====================================================================
 SAMPLE = """# Нетерминал - заглавная латинская буква, начальный символ - слева в первой строке
 # λ или eps - пустая цепочка, альтернативы через |
@@ -62,12 +62,12 @@ class App(tk.Tk):
         self.title("Грамматика -> ДКА")
         self.geometry("1280x700")
         self.grm = self.nka = self.dka = None
-        self.built_from = None
+        self.src = None
         self.images = {}
         self.menu()
         self.layout()
 
-    # ---------------- интерфейс ----------------
+    # ---------интерфейс----------------
     def menu(self):
         m = tk.Menu(self)
         m.add_command(label="Автор", command=lambda: messagebox.showinfo("Автор", AUTHOR_TEXT))
@@ -148,7 +148,7 @@ class App(tk.Tk):
         t.insert("1.0", HELP_TEXT)
         t.config(state="disabled")
 
-    # ---------------- вспомогательное ----------------
+    # ---------вспомогательное----------------
     def log(self, text=""):
         self.log_box.insert("end", text + "\n")
         self.log_box.see("end")
@@ -173,15 +173,15 @@ class App(tk.Tk):
 
     def ensure_built(self):
         src = self.txt_gr.get("1.0", "end")
-        if self.dka is None or src != self.built_from:
+        if self.dka is None or src != self.src:
             self.build(src)
 
-    # ---------------- построение ----------------
+    # ---------построение----------------
     def build(self, src):
         grm = parse_grammar(src)
         nka = build_nka(grm)
         dka = nka_to_dka(nka)
-        self.grm, self.nka, self.dka, self.built_from = grm, nka, dka, src
+        self.grm, self.nka, self.dka, self.src = grm, nka, dka, src
 
         self.log("=" * 70)
         self.log("ПОСТРОЕНИЕ ДКА ПО ГРАММАТИКЕ")
@@ -235,7 +235,7 @@ class App(tk.Tk):
                     f"Причина: {e}"))
                 self.log(f"Граф ({key}) не нарисован: {e}\nDOT-описание:\n{builder(obj).source}")
 
-    # ---------------- обработчики ----------------
+    # ---------обработчики----------------
     def on_build(self):
         try:
             self.build(self.txt_gr.get("1.0", "end"))
@@ -269,7 +269,7 @@ class App(tk.Tk):
             self.log("=" * 70)
             self.log(f"ГЕНЕРАЦИЯ ЦЕПОЧЕК: длина от {min_len} до {max_len}, нужно {cnt}")
             self.log("=" * 70)
-            words = generate_words(self.g, min_len, max_len, cnt)
+            words = generate_words(self.grm, min_len, max_len, cnt)
             if not words:
                 raise GrammarError("В заданном диапазоне длин не удалось породить ни одной цепочки.")
             if len(words) < cnt:
@@ -310,8 +310,7 @@ class App(tk.Tk):
         if not content:
             messagebox.showwarning("Запись", "Журнал пуст: сначала выполните расчёты.")
             return
-        path = filedialog.asksaveasfilename(defaultextension=".txt",
-                                            filetypes=[("Текстовый файл", "*.txt")])
+        path = filedialog.asksaveasfilename(defaultextension=".txt", filetypes=[("Текстовый файл", "*.txt")])
         if not path:
             return
         try:

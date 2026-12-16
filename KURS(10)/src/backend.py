@@ -16,7 +16,7 @@ def is_not_term(c):
 
 
 # ====================================================================
-#                              ГРАММАТИКА
+#       ГРАММАТИКА
 # ====================================================================
 class Grammar:
     def __init__(self, rules, start):
@@ -27,20 +27,21 @@ class Grammar:
                                  for a in alts for c in a if not is_not_term(c)})
         self.kind = self.classify()
 
+    # Право/лево линейная
     def classify(self):
         right = left = False
         for A, alts in self.rules.items():
             for a in alts:
-                pos = [i for i, c in enumerate(a) if is_not_term(c)]
-                if len(pos) > 1:
+                pos = [i for i, c in enumerate(a) if is_not_term(c)] # поиск нетерминалов в правой части
+                if len(pos) > 1: # больше одного нетерминала на одну альтернативу
                     raise GrammarError(
                         f"Правило {A} -> {a}: больше одного нетерминала. Грамматика не "
                         f"линейная, значит язык не регулярный, и эквивалентный "
                         f"ДКА построить нельзя.")
-                if pos and len(a) > 1:
-                    if pos[0] == len(a) - 1:
+                if pos and len(a) > 1: 
+                    if pos[0] == len(a) - 1: # Нетерминал справа
                         right = True
-                    elif pos[0] == 0:
+                    elif pos[0] == 0:  # Нетерминал слева
                         left = True
                     else:
                         raise GrammarError(
@@ -65,34 +66,34 @@ def parse_grammar(text):
     rules = {}
     for num, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
-        if not line or line.startswith("#"):
+        if not line or line.startswith("#"): # Пропуск комментария
             continue
-        sep = "->" if "->" in line else ("->" if "->" in line else None)
-        if sep is None:
+        sep = "->" if "->" in line else None
+        if sep is None: # В правиле нет знака ->
             raise GrammarError(f"Строка {num}: нет знака '->'. Ожидается правило вида  A -> 0B | 1")
-        lhs, rhs = line.split(sep, 1)
-        lhs = lhs.strip()
-        if len(lhs) != 1 or not is_not_term(lhs):
-            raise GrammarError(f"Строка {num}: левая часть {lhs!r} должна быть одним нетерминалом "
+        left, right = line.split(sep, 1)
+        left = left.strip()
+        if len(left) != 1 or not is_not_term(left): # Левая часть не из одного символа или терминал
+            raise GrammarError(f"Строка {num}: левая часть {left!r} должна быть одним нетерминалом "
                                f"(заглавная латинская буква).")
-        if not rhs.strip():
+        if not right.strip(): # Правая часть пустая
             raise GrammarError(f"Строка {num}: пустая правая часть. Для пустой цепочки пишите λ или eps.")
-        for alt in rhs.split("|"):
-            alt = "".join(alt.split())
+        for alt in right.split("|"): # right = "001 | 011"
+            alt = "".join(alt.split()) # alt1 = "001", alt2 = "011"
             if alt == "":
                 raise GrammarError(f"Строка {num}: пустая альтернатива. Для пустой цепочки пишите λ или eps.")
-            if alt in (LAMBDA, EPS):
+            if alt in (LAMBDA, EPS): # alt == "λ" or alt == "EPS"
                 alt = ""
-            elif LAMBDA in alt:
+            elif LAMBDA in alt: # alt = "0λ1"
                 raise GrammarError(f"Строка {num}: λ нельзя смешивать с другими символами ({alt!r}).")
-            lst = rules.setdefault(lhs, [])
+            lst = rules.setdefault(left, [])
             if alt not in lst:
                 lst.append(alt)
     if not rules:
         raise GrammarError("Грамматика пуста. Введите хотя бы одно правило.")
-    for A, alts in rules.items():
-        for a in alts:
-            for c in a:
+    for A, alts in rules.items(): # A -> 0A | 1A | 11
+        for a in alts: # a1 = 0A, a2 = 1A, a3 = 11
+            for c in a: # a1[c1] = 0, a1[c2] = A ...
                 if is_not_term(c) and c not in rules:
                     raise GrammarError(f"В правиле {A} -> {a} используется нетерминал {c}, "
                                        f"для которого нет ни одного правила.")
@@ -100,7 +101,7 @@ def parse_grammar(text):
 
 
 # ====================================================================
-#                                НКА
+#       НКА
 # ====================================================================
 class NKA:
     def __init__(self, states, alphabet, trans, eps, start, finals):
@@ -123,8 +124,8 @@ class NKA:
         return res
 
 # Приведение к автоматному виду (цепочка длины n -> n-1 новых состояний) + построение НКА.
-def build_nka(g):
-    states = list(g.nonterminals)
+def build_nka(grm):
+    states = list(grm.nonterminals)
     trans, eps, finals = {}, {}, set()
     counter = [0]
 
@@ -146,9 +147,9 @@ def build_nka(g):
             trans.setdefault((cur, ch), set()).add(nxt)
             cur = nxt
 
-    if g.kind == "right":
-        start = g.start
-        for A, alts in g.rules.items():
+    if grm.kind == "right":
+        start = grm.start
+        for A, alts in grm.rules.items():
             for a in alts:
                 nts = [c for c in a if is_not_term(c)]
                 if nts:
@@ -160,8 +161,8 @@ def build_nka(g):
                     finals.add("qf")
     else: # леволинейная: A -> Bw: из B по w в A;  A -> w: из q0 по w в A; финал - S
         start = new_state("q0")
-        finals.add(g.start)
-        for A, alts in g.rules.items():
+        finals.add(grm.start)
+        for A, alts in grm.rules.items():
             for a in alts:
                 nts = [c for c in a if is_not_term(c)]
                 if nts:
@@ -170,11 +171,11 @@ def build_nka(g):
                     edge(start, "", A)
                 else:
                     edge(start, a, A)
-    return NKA(states, list(g.terminals), trans, eps, start, finals)
+    return NKA(states, list(grm.terminals), trans, eps, start, finals)
 
 
 # ====================================================================
-#                                ДКА
+#       ДКА
 # ====================================================================
 class DKA:
     def __init__(self, states, alphabet, delta, start, finals, content):
@@ -229,57 +230,70 @@ def nka_to_dka(nka):
 
 
 # ====================================================================
-#                    ГЕНЕРАЦИЯ ЦЕПОЧЕК ПО ГРАММАТИКЕ
+#       ГЕНЕРАЦИЯ ЦЕПОЧЕК ПО ГРАММАТИКЕ
 # ====================================================================
-def min_lengths(g):
-    ml = {A: INF for A in g.rules}
+def min_lengths(grm):
+    # минимальные длины цепочек терминалов для каждого правила (по умолчанию INF)
+    ml = {A: INF for A in grm.rules} 
     changed = True
-    while changed:
+    while changed:  # пока минимальные длины уменьшаются
         changed = False
-        for A, alts in g.rules.items():
+        for A, alts in grm.rules.items():
             for a in alts:
+                # длина альтернативы = число терминалов в ней + минимальные длины
+                # всех входящих в неё нетерминалов (уже посчитанные ml)
                 total = sum(1 for c in a if not is_not_term(c)) + sum(ml[c] for c in a if is_not_term(c))
-                if total < ml[A]:
+                if total < ml[A]: # нашли длину меньше
                     ml[A] = total
                     changed = True
     return ml
 
-# Случайные левосторонние выводы. Возвращает {цепочка: [шаги вывода]}.
+# Случайные цепочки. Возвращает {цепочка: [шаги вывода]}.
 def generate_words(g, min_len, max_len, count, seed=None):
     rng = random.Random(seed)
-    ml = min_lengths(g)
+    ml = min_lengths(g) # минимальные длины для каждого нетерминала
 
+    # Минимальная длина терминальной цепочки, в которую может превратиться form:
+    # терминалы считаются по 1, нетерминалы - по ml[c].
     def lower_bound(form):
         return sum(1 if not is_not_term(c) else ml[c] for c in form)
 
     results = {}
-    fails = 0
-    attempts = 0
+    fails = 0 # сколько подряд неудачных попыток
+    attempts = 0 # всего попыток (защита от зависания)
     while len(results) < count and attempts < 20000 and fails < 4000:
         attempts += 1
-        target = rng.randint(min_len, max_len)
-        form = g.start
-        steps = [form]
-        while len(steps) < 250:
+        target = rng.randint(min_len, max_len) # желаемая длина конкретной цепочки
+        form = g.start # текущее слово
+        steps = [form] # история вывода (для лога)
+        while len(steps) < 250: # ограничение на глубину вывода
+             # ищем нетерминал
             idx = next((i for i, c in enumerate(form) if is_not_term(c)), None)
-            if idx is None:
+            if idx is None: # нетерминалов нет - вывод завершён
                 break
+            # все варианты замены этого нетерминала по его правилам
             cands = [form[:idx] + a + form[idx + 1:] for a in g.rules[form[idx]]]
+
+            # отбираем те, что ещё могут уложиться в целевую длину;
+            # если таких нет — хотя бы в max_len
             good = [f for f in cands if lower_bound(f) <= target] or [f for f in cands if lower_bound(f) <= max_len]
-            if not good:
+            
+            if not good: # даже max_len недостижим - тупик
                 break
-            form = rng.choice(good)
+            form = rng.choice(good) # случайно выбираем допустимый вариант
             steps.append(form)
+        
+        # успех: нет нетерминалов, длина в диапазоне, цепочка ещё не встречалась
         if not any(is_not_term(c) for c in form) and min_len <= len(form) <= max_len and form not in results:
             results[form] = steps
-            fails = 0
+            fails = 0  # сброс счётчика неудач
         else:
-            fails += 1
+            fails += 1 # неудача
     return results
 
 
 # ====================================================================
-#                          ТЕКСТОВОЕ ПРЕДСТАВЛЕНИЕ
+#       ТЕКСТОВОЕ ПРЕДСТАВЛЕНИЕ
 # ====================================================================
 def show(s):
     return s if s else LAMBDA
@@ -329,7 +343,7 @@ def nka_table_text(nka):
 
 
 # ====================================================================
-#                              GRAPHVIZ
+#       GRAPHVIZ
 # ====================================================================
 def merge_edges(edges):
     merged = {}
