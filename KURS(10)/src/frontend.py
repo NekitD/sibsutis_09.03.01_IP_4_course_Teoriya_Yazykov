@@ -173,21 +173,21 @@ class App(tk.Tk):
 
     # ---------------- построение ----------------
     def build(self, src):
-        g = parse_grammar(src)
-        nka = build_nka(g)
+        grm = parse_grammar(src)
+        nka = build_nka(grm)
         dka = nka_to_dka(nka)
-        self.g, self.nka, self.dka, self.built_from = g, nka, dka, src
+        self.g, self.nka, self.dka, self.built_from = grm, nka, dka, src
 
         self.log("=" * 70)
         self.log("ПОСТРОЕНИЕ ДКА ПО ГРАММАТИКЕ")
         self.log("=" * 70)
-        self.log(f"Грамматика ({g.kind_text()}), начальный символ {g.start}:")
-        self.log(g.format_rules())
-        self.log(f"Терминалы: {{{', '.join(g.terminals)}}}")
-        self.log(f"Нетерминалы: {{{', '.join(g.nonterminals)}}}")
-        if g.terminals == []:
+        self.log(f"Грамматика ({grm.kind_text()}), начальный символ {grm.start}:")
+        self.log(grm.format_rules())
+        self.log(f"Терминалы: {{{', '.join(grm.terminals)}}}")
+        self.log(f"Нетерминалы: {{{', '.join(grm.nonterminals)}}}")
+        if grm.terminals == []:
             self.log("Внимание: в грамматике нет терминалов, язык содержит максимум пустую цепочку.")
-        extra = [s for s in nka.states if s not in g.nonterminals]
+        extra = [s for s in nka.states if s not in grm.nonterminals]
         self.log("\nШаг 1. Приведение к автоматному виду и построение НКА.")
         self.log("Каждая цепочка терминалов длины n разбивается добавлением n-1 нового состояния"
                  + (f" (новые состояния: {', '.join(extra)})." if extra else "."))
@@ -272,7 +272,7 @@ class App(tk.Tk):
             good = 0
             for w, deriv in sorted(words.items(), key=lambda kv: (len(kv[0]), kv[0])):
                 if self.v_steps.get():
-                    self.log("Вывод: " + " ⇒ ".join(show(s) for s in deriv))
+                    self.log("Вывод: " + " => ".join(show(s) for s in deriv))
                 good += self.print_check(w, "сгенерирована по грамматике")
                 self.log("")
             self.log(f"Итого: допущено автоматом {good} из {len(words)} сгенерированных цепочек."
