@@ -59,9 +59,9 @@ THEME_TEXT = ("Преобразование конструкций, задающ
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Грамматика → ДКА")
+        self.title("Грамматика -> ДКА")
         self.geometry("1280x700")
-        self.g = self.nka = self.dka = None
+        self.grm = self.nka = self.dka = None
         self.built_from = None
         self.images = {}
         self.menu()
@@ -181,7 +181,7 @@ class App(tk.Tk):
         grm = parse_grammar(src)
         nka = build_nka(grm)
         dka = nka_to_dka(nka)
-        self.g, self.nka, self.dka, self.built_from = grm, nka, dka, src
+        self.grm, self.nka, self.dka, self.built_from = grm, nka, dka, src
 
         self.log("=" * 70)
         self.log("ПОСТРОЕНИЕ ДКА ПО ГРАММАТИКЕ")
@@ -262,7 +262,7 @@ class App(tk.Tk):
         try:
             self.ensure_built()
             min_len = self.gen_int(self.v_min, "Мин. длина", 0, 100)
-            max_len = self.gen_int(self.v_max, "Макс. длина", 0, 100)
+            max_len = self.gen_int(self.v_max, "Макс. длина", min_len, 100)
             cnt = self.gen_int(self.v_cnt, "Количество", 1, 200)
             if min_len > max_len:
                 raise GrammarError("Минимальная длина не может быть больше максимальной.")

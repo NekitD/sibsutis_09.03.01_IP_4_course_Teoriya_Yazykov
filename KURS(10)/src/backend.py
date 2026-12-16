@@ -20,7 +20,7 @@ def is_not_term(c):
 # ====================================================================
 class Grammar:
     def __init__(self, rules, start):
-        self.rules = rules          # {'S': ['0A', '']}  ('' = λ)
+        self.rules = rules # {'S': ['0A', '']}  ('' = λ)
         self.start = start
         self.nonterminals = list(rules)
         self.terminals = sorted({c for alts in rules.values() 
@@ -67,7 +67,7 @@ def parse_grammar(text):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        sep = "->" if "->" in line else ("→" if "→" in line else None)
+        sep = "->" if "->" in line else ("->" if "->" in line else None)
         if sep is None:
             raise GrammarError(f"Строка {num}: нет знака '->'. Ожидается правило вида  A -> 0B | 1")
         lhs, rhs = line.split(sep, 1)
