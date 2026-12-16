@@ -73,11 +73,6 @@ class App(tk.Tk):
         m.add_command(label="Автор", command=lambda: messagebox.showinfo("Автор", AUTHOR_TEXT))
         m.add_command(label="Тема", command=lambda: messagebox.showinfo("Тема", THEME_TEXT))
         m.add_command(label="Справка", command=self.show_help)
-        calc = tk.Menu(m, tearoff=0)
-        calc.add_command(label="Построить ДКА", command=self.on_build)
-        calc.add_command(label="Сгенерировать и проверить цепочки", command=self.on_generate)
-        calc.add_command(label="Проверить введённую цепочку", command=self.on_check_user)
-        m.add_cascade(label="Расчёты", menu=calc)
         m.add_command(label="Запись результатов в файл", command=self.save_file)
         self.config(menu=m)
 
@@ -267,7 +262,7 @@ class App(tk.Tk):
             if min_len > max_len:
                 raise GrammarError("Минимальная длина не может быть больше максимальной.")
             self.log("=" * 70)
-            self.log(f"ГЕНЕРАЦИЯ ЦЕПОЧЕК: длина от {min_len} до {max}, нужно {cnt}")
+            self.log(f"ГЕНЕРАЦИЯ ЦЕПОЧЕК: длина от {min_len} до {max_len}, нужно {cnt}")
             self.log("=" * 70)
             words = generate_words(self.g, min_len, max_len, cnt)
             if not words:

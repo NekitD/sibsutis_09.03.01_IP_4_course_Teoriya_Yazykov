@@ -23,7 +23,7 @@ class Grammar:
         self.rules = rules          # {'S': ['0A', '']}  ('' = λ)
         self.start = start
         self.nonterminals = list(rules)
-        self.terminals = sorted({c for alts in rules.values()
+        self.terminals = sorted({c for alts in rules.values() 
                                  for a in alts for c in a if not is_not_term(c)})
         self.kind = self.classify()
 
@@ -63,28 +63,28 @@ class Grammar:
 
 def parse_grammar(text):
     rules = {}
-    for no, raw in enumerate(text.splitlines(), 1):
+    for num, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         sep = "->" if "->" in line else ("→" if "→" in line else None)
         if sep is None:
-            raise GrammarError(f"Строка {no}: нет знака '->'. Ожидается правило вида  A -> 0B | 1")
+            raise GrammarError(f"Строка {num}: нет знака '->'. Ожидается правило вида  A -> 0B | 1")
         lhs, rhs = line.split(sep, 1)
         lhs = lhs.strip()
         if len(lhs) != 1 or not is_not_term(lhs):
-            raise GrammarError(f"Строка {no}: левая часть {lhs!r} должна быть одним нетерминалом "
+            raise GrammarError(f"Строка {num}: левая часть {lhs!r} должна быть одним нетерминалом "
                                f"(заглавная латинская буква).")
         if not rhs.strip():
-            raise GrammarError(f"Строка {no}: пустая правая часть. Для пустой цепочки пишите λ или eps.")
+            raise GrammarError(f"Строка {num}: пустая правая часть. Для пустой цепочки пишите λ или eps.")
         for alt in rhs.split("|"):
             alt = "".join(alt.split())
             if alt == "":
-                raise GrammarError(f"Строка {no}: пустая альтернатива. Для пустой цепочки пишите λ или eps.")
+                raise GrammarError(f"Строка {num}: пустая альтернатива. Для пустой цепочки пишите λ или eps.")
             if alt in (LAMBDA, EPS):
                 alt = ""
             elif LAMBDA in alt:
-                raise GrammarError(f"Строка {no}: λ нельзя смешивать с другими символами ({alt!r}).")
+                raise GrammarError(f"Строка {num}: λ нельзя смешивать с другими символами ({alt!r}).")
             lst = rules.setdefault(lhs, [])
             if alt not in lst:
                 lst.append(alt)
@@ -158,7 +158,7 @@ def build_nka(g):
                 else:
                     edge(A, a, new_state("qf"))
                     finals.add("qf")
-    else:  # леволинейная: A -> Bw: из B по w в A;  A -> w: из q0 по w в A; финал - S
+    else: # леволинейная: A -> Bw: из B по w в A;  A -> w: из q0 по w в A; финал - S
         start = new_state("q0")
         finals.add(g.start)
         for A, alts in g.rules.items():
@@ -339,31 +339,31 @@ def merge_edges(edges):
 
 
 def nka_graph(nka):
-    dot = graphviz.Digraph("NKA", format="png")
-    dot.attr(rankdir="LR")
-    dot.node("__start", shape="point")
+    g = graphviz.Digraph("NKA", format="png")
+    g.attr(rankdir="LR")
+    g.node("__start", shape="point")
     for st in nka.states:
-        dot.node(st, shape="doublecircle" if st in nka.finals else "circle")
-    dot.edge("__start", nka.start)
+        g.node(st, shape="doublecircle" if st in nka.finals else "circle")
+    g.edge("__start", nka.start)
     edges = [(q, a, r) for (q, a), rs in nka.trans.items() for r in rs]
     edges += [(q, LAMBDA, r) for q, rs in nka.eps.items() for r in rs]
     for (s, d), labels in merge_edges(edges).items():
-        dot.edge(s, d, label=",".join(sorted(labels)))
-    return dot
+        g.edge(s, d, label=",".join(sorted(labels)))
+    return g
 
 
 def dka_graph(dka):
-    dot = graphviz.Digraph("DKA", format="png")
-    dot.attr(rankdir="LR")
-    dot.node("__start", shape="point")
+    g = graphviz.Digraph("DKA", format="png")
+    g.attr(rankdir="LR")
+    g.node("__start", shape="point")
     for st in dka.states:
-        dot.node(st, shape="doublecircle" if st in dka.finals else "circle")
-    dot.edge("__start", dka.start)
+        g.node(st, shape="doublecircle" if st in dka.finals else "circle")
+    g.edge("__start", dka.start)
     edges = [(q, a, r) for (q, a), r in dka.delta.items()]
     for (s, d), labels in merge_edges(edges).items():
-        dot.edge(s, d, label=",".join(sorted(labels)))
-    return dot
+        g.edge(s, d, label=",".join(sorted(labels)))
+    return g
 
 
-def render_png(dot):
-    return dot.pipe(format="png")
+def render_png(g):
+    return g.pipe(format="png")
