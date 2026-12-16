@@ -130,7 +130,7 @@ def build_nka(grm):
     def new_state(name=None):
         if name is None:
             counter[0] += 1
-            name = f"x{counter[0]}"
+            name = f"q{counter[0]}"
         if name not in states:
             states.append(name)
         return name
