@@ -178,7 +178,7 @@ class App(tk.Tk):
         if self.dka is None or src != self.src:
             self.build(src)
 
-    # ---------построение----------------
+    # ---------ПОСТРОЕНИЕ----------------
     def build(self, src):
         grm = parse_grammar(src)
         nka = build_nka(grm)
@@ -225,8 +225,8 @@ class App(tk.Tk):
             cv = self.canvases[key]
             cv.delete("all")
             try:
-                dot = builder(obj)
-                png = render_png(dot)
+                g = builder(obj)
+                png = render_png(g)
                 img = tk.PhotoImage(data=base64.b64encode(png))
                 self.images[key] = img
                 cv.create_image(0, 0, anchor="nw", image=img)
@@ -235,7 +235,7 @@ class App(tk.Tk):
                 cv.create_text(20, 20, anchor="nw", text=(
                     "Не удалось нарисовать граф.\nУстановите graphviz (pip) и Graphviz (программа dot в PATH).\n"
                     f"Причина: {e}"))
-                self.log(f"Граф ({key}) не нарисован: {e}\nDOT-описание:\n{builder(obj).source}")
+                self.log(f"Граф ({key}) не нарисован: {e}\nОписание:\n{builder(obj).source}")
 
     # ---------обработчики----------------
     def on_build(self):
@@ -264,7 +264,7 @@ class App(tk.Tk):
         try:
             self.ensure_built()
             min_len = self.gen_int(self.v_min, "Мин. длина", 0, 100)
-            max_len = self.gen_int(self.v_max, "Макс. длина", min_len, 100)
+            max_len = self.gen_int(self.v_max, "Макс. длина", 0, 100)
             cnt = self.gen_int(self.v_cnt, "Количество", 1, 200)
             if min_len > max_len:
                 raise GrammarError("Минимальная длина не может быть больше максимальной.")
