@@ -74,6 +74,7 @@ class App(tk.Tk):
         m.add_command(label="Тема", command=lambda: messagebox.showinfo("Тема", THEME_TEXT))
         m.add_command(label="Справка", command=self.show_help)
         m.add_command(label="Запись результатов в файл", command=self.save_file)
+        m.add_command(label="Очистить журнал", command=self.clear_log)
         self.config(menu=m)
 
     def layout(self):
@@ -151,6 +152,10 @@ class App(tk.Tk):
     def log(self, text=""):
         self.log_box.insert("end", text + "\n")
         self.log_box.see("end")
+
+    def clear_log(self):
+        self.log_box.delete("1.0", "end")
+        self.status.set("Журнал очищен.")
 
     def error(self, msg):
         self.status.set("Ошибка: " + msg)
