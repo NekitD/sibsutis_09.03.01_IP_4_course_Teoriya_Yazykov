@@ -146,7 +146,7 @@ def render_png(g):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Грамматика -> ДКА")
+        self.title("ТЯП. Курсовая (Тема 10). Грамматика -> ДКА.")
         self.geometry("1280x700")
         self.grm = self.nka = self.dka = None
         self.src = None
