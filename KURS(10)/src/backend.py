@@ -76,8 +76,8 @@ def parse_grammar(text):
                                f"(заглавная латинская буква).")
         if not right.strip(): # Правая часть пустая
             raise GrammarError(f"Строка {num}: пустая правая часть. Для пустой цепочки пишите λ или eps.")
-        for alt in right.split("|"): # right = "001 | 011"
-            alt = "".join(alt.split()) # alt1 = "001", alt2 = "011"
+        for alt in right.split("|"): # right = "0A | 01A"
+            alt = "".join(alt.split()) # alt1 = "0A", alt2 = "01A"
             if alt == "":
                 raise GrammarError(f"Строка {num}: пустая альтернатива. Для пустой цепочки пишите λ или eps.")
             if alt in (LAMBDA, EPS): # alt == "λ" or alt == "EPS"
