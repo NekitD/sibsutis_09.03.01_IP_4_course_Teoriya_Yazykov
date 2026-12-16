@@ -1,11 +1,8 @@
 import base64
 import tkinter as tk
+import graphviz
 from tkinter import filedialog, messagebox, scrolledtext, ttk
-
-from backend import (LAMBDA, EPS, GrammarError, parse_grammar, build_nka, nka_to_dka,
-                     generate_words, show, dka_table_rows, format_table, nka_table_text,
-                     nka_graph, dka_graph, render_png)
-
+from backend import (LAMBDA, EPS, GrammarError, parse_grammar, build_nka, nka_to_dka, generate_words)
 
 # ====================================================================
 #       GUI
@@ -55,6 +52,96 @@ THEME_TEXT = ("Преобразование конструкций, задающ
               "переходов в виде таблицы. По грамматике генерируются цепочки заданной длины,\n"
               "которые проверяются построенным автоматом. Возможна проверка своей цепочки.")
 
+
+# ====================================================================
+#       ТЕКСТОВОЕ ПРЕДСТАВЛЕНИЕ
+# ====================================================================
+def show(s):
+    return s if s else LAMBDA
+
+
+def dka_table_rows(dka):
+    header = ["Состояние"] + dka.alphabet + ["Состав (из НКА)", "Метка"]
+    rows = []
+    for st in dka.states:
+        mark = []
+        if st == dka.start:
+            mark.append("начальное")
+        if st in dka.finals:
+            mark.append("конечное")
+        rows.append([st] + [dka.delta.get((st, a), "–") for a in dka.alphabet] 
+                    + ["{" + ", ".join(dka.content[st]) + "}", ", ".join(mark)])
+    return header, rows
+
+
+def format_table(header, rows):
+    widths = [max(len(str(r[i])) for r in [header] + rows) for i in range(len(header))]
+    line = lambda r: " | ".join(str(c).ljust(w) for c, w in zip(r, widths))
+    sep = "-+-".join("-" * w for w in widths)
+    return "\n".join([line(header), sep] + [line(r) for r in rows])
+
+
+def nka_table_text(nka):
+    cols = nka.alphabet + ([LAMBDA] if nka.eps else [])
+    header = ["Состояние"] + cols + ["Метка"]
+    rows = []
+    for st in nka.states:
+        row = [st]
+        for a in nka.alphabet:
+            t = sorted(nka.trans.get((st, a), ()))
+            row.append("{" + ", ".join(t) + "}" if t else "–")
+        if nka.eps:
+            t = sorted(nka.eps.get(st, ()))
+            row.append("{" + ", ".join(t) + "}" if t else "–")
+        mark = []
+        if st == nka.start:
+            mark.append("начальное")
+        if st in nka.finals:
+            mark.append("конечное")
+        row.append(", ".join(mark))
+        rows.append(row)
+    return format_table(header, rows)
+
+
+# ====================================================================
+#       GRAPHVIZ
+# ====================================================================
+def merge_edges(edges):
+    merged = {}
+    for s, a, d in edges:
+        merged.setdefault((s, d), []).append(a)
+    return merged
+
+
+def nka_graph(nka):
+    g = graphviz.Digraph("NKA", format="png")
+    g.attr(rankdir="LR")
+    g.node("__start", shape="point")
+    for st in nka.states:
+        g.node(st, shape="doublecircle" if st in nka.finals else "circle")
+    g.edge("__start", nka.start)
+    edges = [(q, a, r) for (q, a), rs in nka.trans.items() for r in rs]
+    edges += [(q, LAMBDA, r) for q, rs in nka.eps.items() for r in rs]
+    for (s, d), labels in merge_edges(edges).items():
+        g.edge(s, d, label=",".join(sorted(labels)))
+    return g
+
+
+def dka_graph(dka):
+    g = graphviz.Digraph("DKA", format="png")
+    g.attr(rankdir="LR")
+    g.node("__start", shape="point")
+    for st in dka.states:
+        g.node(st, shape="doublecircle" if st in dka.finals else "circle")
+    g.edge("__start", dka.start)
+    edges = [(q, a, r) for (q, a), r in dka.delta.items()]
+    for (s, d), labels in merge_edges(edges).items():
+        g.edge(s, d, label=",".join(sorted(labels)))
+    return g
+
+
+def render_png(g):
+    return g.pipe(format="png")
 
 class App(tk.Tk):
     def __init__(self):
