@@ -11,7 +11,7 @@ class GrammarError(Exception):
     """Ошибка во входных данных (показывается пользователю в UI)."""
 
 
-def is_nt(c):
+def is_not_term(c):
     return "A" <= c <= "Z"
 
 
@@ -24,18 +24,18 @@ class Grammar:
         self.start = start
         self.nonterminals = list(rules)
         self.terminals = sorted({c for alts in rules.values()
-                                 for a in alts for c in a if not is_nt(c)})
-        self.kind = self._classify()
+                                 for a in alts for c in a if not is_not_term(c)})
+        self.kind = self.classify()
 
-    def _classify(self):
+    def classify(self):
         right = left = False
         for A, alts in self.rules.items():
             for a in alts:
-                pos = [i for i, c in enumerate(a) if is_nt(c)]
+                pos = [i for i, c in enumerate(a) if is_not_term(c)]
                 if len(pos) > 1:
                     raise GrammarError(
                         f"Правило {A} -> {a}: больше одного нетерминала. Грамматика не "
-                        f"линейная, значит язык, вообще говоря, не регулярный, и эквивалентный "
+                        f"линейная, значит язык не регулярный, и эквивалентный "
                         f"ДКА построить нельзя.")
                 if pos and len(a) > 1:
                     if pos[0] == len(a) - 1:
@@ -54,7 +54,7 @@ class Grammar:
     def kind_text(self):
         return "праволинейная" if self.kind == "right" else "леволинейная"
 
-    def pretty(self):
+    def format_rules(self):
         out = []
         for A, alts in self.rules.items():
             out.append(f"{A} -> " + " | ".join(a if a else LAMBDA for a in alts))
@@ -72,7 +72,7 @@ def parse_grammar(text):
             raise GrammarError(f"Строка {no}: нет знака '->'. Ожидается правило вида  A -> 0B | 1")
         lhs, rhs = line.split(sep, 1)
         lhs = lhs.strip()
-        if len(lhs) != 1 or not is_nt(lhs):
+        if len(lhs) != 1 or not is_not_term(lhs):
             raise GrammarError(f"Строка {no}: левая часть {lhs!r} должна быть одним нетерминалом "
                                f"(заглавная латинская буква).")
         if not rhs.strip():
@@ -93,7 +93,7 @@ def parse_grammar(text):
     for A, alts in rules.items():
         for a in alts:
             for c in a:
-                if is_nt(c) and c not in rules:
+                if is_not_term(c) and c not in rules:
                     raise GrammarError(f"В правиле {A} -> {a} используется нетерминал {c}, "
                                        f"для которого нет ни одного правила.")
     return Grammar(rules, next(iter(rules)))
@@ -106,8 +106,8 @@ class NKA:
     def __init__(self, states, alphabet, trans, eps, start, finals):
         self.states = states
         self.alphabet = alphabet
-        self.trans = trans      # (q, a) -> set
-        self.eps = eps          # q -> set
+        self.trans = trans # (q, a) -> set
+        self.eps = eps # q -> set
         self.start = start
         self.finals = finals
 
@@ -122,10 +122,8 @@ class NKA:
                     stack.append(r)
         return res
 
-
+# Приведение к автоматному виду (цепочка длины n -> n-1 новых состояний) + построение НКА.
 def build_nka(g):
-    # Приведение к автоматному виду (цепочка длины n -> n-1 новых состояний) 
-    # + построение НКА.
     states = list(g.nonterminals)
     trans, eps, finals = {}, {}, set()
     counter = [0]
@@ -152,7 +150,7 @@ def build_nka(g):
         start = g.start
         for A, alts in g.rules.items():
             for a in alts:
-                nts = [c for c in a if is_nt(c)]
+                nts = [c for c in a if is_not_term(c)]
                 if nts:
                     edge(A, a[:-1], a[-1])
                 elif a == "":
@@ -165,7 +163,7 @@ def build_nka(g):
         finals.add(g.start)
         for A, alts in g.rules.items():
             for a in alts:
-                nts = [c for c in a if is_nt(c)]
+                nts = [c for c in a if is_not_term(c)]
                 if nts:
                     edge(a[0], a[1:], A)
                 elif a == "":
@@ -187,8 +185,8 @@ class DKA:
         self.finals = finals
         self.content = content # name -> отсортированный список состояний НКА
 
+    # Возвращает (принята?, шаги, причина). шаг = (из, символ, в).
     def run(self, word):
-        # Возвращает (принята?, шаги, причина). шаг = (из, символ, в).
         state = self.start
         steps = []
         for i, ch in enumerate(word):
@@ -240,40 +238,39 @@ def min_lengths(g):
         changed = False
         for A, alts in g.rules.items():
             for a in alts:
-                total = sum(1 for c in a if not is_nt(c)) + sum(ml[c] for c in a if is_nt(c))
+                total = sum(1 for c in a if not is_not_term(c)) + sum(ml[c] for c in a if is_not_term(c))
                 if total < ml[A]:
                     ml[A] = total
                     changed = True
     return ml
 
-
-def generate_words(g, lo, hi, count, seed=None):
-    """Случайные левосторонние выводы. Возвращает {цепочка: [шаги вывода]}."""
+# Случайные левосторонние выводы. Возвращает {цепочка: [шаги вывода]}.
+def generate_words(g, min_len, max_len, count, seed=None):
     rng = random.Random(seed)
     ml = min_lengths(g)
 
     def lower_bound(form):
-        return sum(1 if not is_nt(c) else ml[c] for c in form)
+        return sum(1 if not is_not_term(c) else ml[c] for c in form)
 
     results = {}
     fails = 0
     attempts = 0
     while len(results) < count and attempts < 20000 and fails < 4000:
         attempts += 1
-        target = rng.randint(lo, hi)
+        target = rng.randint(min_len, max_len)
         form = g.start
         steps = [form]
         while len(steps) < 250:
-            idx = next((i for i, c in enumerate(form) if is_nt(c)), None)
+            idx = next((i for i, c in enumerate(form) if is_not_term(c)), None)
             if idx is None:
                 break
             cands = [form[:idx] + a + form[idx + 1:] for a in g.rules[form[idx]]]
-            good = [f for f in cands if lower_bound(f) <= target] or [f for f in cands if lower_bound(f) <= hi]
+            good = [f for f in cands if lower_bound(f) <= target] or [f for f in cands if lower_bound(f) <= max_len]
             if not good:
                 break
             form = rng.choice(good)
             steps.append(form)
-        if not any(is_nt(c) for c in form) and lo <= len(form) <= hi and form not in results:
+        if not any(is_not_term(c) for c in form) and min_len <= len(form) <= max_len and form not in results:
             results[form] = steps
             fails = 0
         else:
@@ -334,7 +331,7 @@ def nka_table_text(nka):
 # ====================================================================
 #                              GRAPHVIZ
 # ====================================================================
-def _merge_edges(edges):
+def merge_edges(edges):
     merged = {}
     for s, a, d in edges:
         merged.setdefault((s, d), []).append(a)
@@ -350,7 +347,7 @@ def nka_graph(nka):
     dot.edge("__start", nka.start)
     edges = [(q, a, r) for (q, a), rs in nka.trans.items() for r in rs]
     edges += [(q, LAMBDA, r) for q, rs in nka.eps.items() for r in rs]
-    for (s, d), labels in _merge_edges(edges).items():
+    for (s, d), labels in merge_edges(edges).items():
         dot.edge(s, d, label=",".join(sorted(labels)))
     return dot
 
@@ -363,7 +360,7 @@ def dka_graph(dka):
         dot.node(st, shape="doublecircle" if st in dka.finals else "circle")
     dot.edge("__start", dka.start)
     edges = [(q, a, r) for (q, a), r in dka.delta.items()]
-    for (s, d), labels in _merge_edges(edges).items():
+    for (s, d), labels in merge_edges(edges).items():
         dot.edge(s, d, label=",".join(sorted(labels)))
     return dot
 

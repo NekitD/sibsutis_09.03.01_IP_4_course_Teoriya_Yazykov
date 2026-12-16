@@ -64,11 +64,11 @@ class App(tk.Tk):
         self.g = self.nka = self.dka = None
         self.built_from = None
         self.images = {}
-        self._menu()
-        self._layout()
+        self.menu()
+        self.layout()
 
     # ---------------- интерфейс ----------------
-    def _menu(self):
+    def menu(self):
         m = tk.Menu(self)
         m.add_command(label="Автор", command=lambda: messagebox.showinfo("Автор", AUTHOR_TEXT))
         m.add_command(label="Тема", command=lambda: messagebox.showinfo("Тема", THEME_TEXT))
@@ -81,10 +81,11 @@ class App(tk.Tk):
         m.add_command(label="Запись результатов в файл", command=self.save_file)
         self.config(menu=m)
 
-    def _layout(self):
+    def layout(self):
         pw = ttk.PanedWindow(self, orient="horizontal")
         pw.pack(fill="both", expand=True)
 
+        # Поле ввода грамматики
         left = ttk.Frame(pw, padding=6)
         pw.add(left, weight=1)
         ttk.Label(left, text="Грамматика:").pack(anchor="w")
@@ -92,6 +93,7 @@ class App(tk.Tk):
         self.txt_gr.pack(fill="both", expand=True)
         self.txt_gr.insert("1.0", SAMPLE)
 
+        # Параметры для генерации цепочек
         box = ttk.LabelFrame(left, text="Генерация цепочек", padding=6)
         box.pack(fill="x", pady=6)
         self.v_min, self.v_max, self.v_cnt = tk.StringVar(value="3"), tk.StringVar(value="8"), tk.StringVar(value="5")
@@ -104,6 +106,7 @@ class App(tk.Tk):
         ttk.Button(left, text="Построить ДКА", command=self.on_build).pack(fill="x", pady=2)
         ttk.Button(left, text="Сгенерировать и проверить", command=self.on_generate).pack(fill="x", pady=2)
 
+        # Поле ввода своей цепочки
         ub = ttk.LabelFrame(left, text="Своя цепочка (пусто или λ - пустая)", padding=6)
         ub.pack(fill="x", pady=6)
         self.v_user = tk.StringVar()
@@ -115,16 +118,19 @@ class App(tk.Tk):
         self.status = tk.StringVar(value="Готово.")
         ttk.Label(left, textvariable=self.status, foreground="#a00", wraplength=300, justify="left").pack(anchor="w")
 
+        # Вкладка "Журнал расчётов"
         right = ttk.Notebook(pw)
         pw.add(right, weight=3)
         self.log_box = scrolledtext.ScrolledText(right, font=("Consolas", 10), wrap="none")
         right.add(self.log_box, text="Журнал расчётов")
 
+        # Вкладка "Таблица ДКА"
         tab = ttk.Frame(right)
         self.tree = ttk.Treeview(tab, show="headings")
         self.tree.pack(fill="both", expand=True)
         right.add(tab, text="Таблица ДКА")
 
+        # Вкладки "Граф ДКА" и "Граф НКА"
         self.canvases = {}
         for key, title in (("dka", "Граф ДКА"), ("nka", "Граф НКА")):
             fr = ttk.Frame(right)
@@ -156,13 +162,13 @@ class App(tk.Tk):
         self.log("ОШИБКА: " + msg)
         messagebox.showerror("Ошибка", msg)
 
-    def _int(self, var, name, lo, hi):
+    def gen_int(self, var, name, low, high):
         try:
             v = int(var.get())
         except ValueError:
             raise GrammarError(f"Поле «{name}» должно быть целым числом.")
-        if not lo <= v <= hi:
-            raise GrammarError(f"Поле «{name}» должно быть в пределах от {lo} до {hi}.")
+        if not low <= v <= high:
+            raise GrammarError(f"Поле «{name}» должно быть в пределах от {low} до {high}.")
         return v
 
     def ensure_built(self):
@@ -181,7 +187,7 @@ class App(tk.Tk):
         self.log("ПОСТРОЕНИЕ ДКА ПО ГРАММАТИКЕ")
         self.log("=" * 70)
         self.log(f"Грамматика ({g.kind_text()}), начальный символ {g.start}:")
-        self.log(g.pretty())
+        self.log(g.format_rules())
         self.log(f"Терминалы: {{{', '.join(g.terminals)}}}")
         self.log(f"Нетерминалы: {{{', '.join(g.nonterminals)}}}")
         if g.terminals == []:
@@ -255,15 +261,15 @@ class App(tk.Tk):
     def on_generate(self):
         try:
             self.ensure_built()
-            lo = self._int(self.v_min, "Мин. длина", 0, 100)
-            hi = self._int(self.v_max, "Макс. длина", 0, 100)
-            cnt = self._int(self.v_cnt, "Количество", 1, 200)
-            if lo > hi:
+            min_len = self.gen_int(self.v_min, "Мин. длина", 0, 100)
+            max_len = self.gen_int(self.v_max, "Макс. длина", 0, 100)
+            cnt = self.gen_int(self.v_cnt, "Количество", 1, 200)
+            if min > max:
                 raise GrammarError("Минимальная длина не может быть больше максимальной.")
             self.log("=" * 70)
-            self.log(f"ГЕНЕРАЦИЯ ЦЕПОЧЕК: длина от {lo} до {hi}, нужно {cnt}")
+            self.log(f"ГЕНЕРАЦИЯ ЦЕПОЧЕК: длина от {min_len} до {max}, нужно {cnt}")
             self.log("=" * 70)
-            words = generate_words(self.g, lo, hi, cnt)
+            words = generate_words(self.g, min_len, max_len, cnt)
             if not words:
                 raise GrammarError("В заданном диапазоне длин не удалось породить ни одной цепочки.")
             if len(words) < cnt:
