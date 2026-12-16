@@ -60,7 +60,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Грамматика → ДКА")
-        self.geometry("1250x780")
+        self.geometry("1280x700")
         self.g = self.nka = self.dka = None
         self.built_from = None
         self.images = {}
@@ -89,7 +89,7 @@ class App(tk.Tk):
         left = ttk.Frame(pw, padding=6)
         pw.add(left, weight=1)
         ttk.Label(left, text="Грамматика:").pack(anchor="w")
-        self.txt_gr = scrolledtext.ScrolledText(left, width=38, height=16, font=("Consolas", 11))
+        self.txt_gr = scrolledtext.ScrolledText(left, width=40, height=16, font=("Consolas", 11))
         self.txt_gr.pack(fill="both", expand=True)
         self.txt_gr.insert("1.0", SAMPLE)
 
@@ -264,7 +264,7 @@ class App(tk.Tk):
             min_len = self.gen_int(self.v_min, "Мин. длина", 0, 100)
             max_len = self.gen_int(self.v_max, "Макс. длина", 0, 100)
             cnt = self.gen_int(self.v_cnt, "Количество", 1, 200)
-            if min > max:
+            if min_len > max_len:
                 raise GrammarError("Минимальная длина не может быть больше максимальной.")
             self.log("=" * 70)
             self.log(f"ГЕНЕРАЦИЯ ЦЕПОЧЕК: длина от {min_len} до {max}, нужно {cnt}")
