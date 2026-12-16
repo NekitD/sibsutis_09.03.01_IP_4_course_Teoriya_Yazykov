@@ -73,7 +73,9 @@ class App(tk.Tk):
         m.add_command(label="Автор", command=lambda: messagebox.showinfo("Автор", AUTHOR_TEXT))
         m.add_command(label="Тема", command=lambda: messagebox.showinfo("Тема", THEME_TEXT))
         m.add_command(label="Справка", command=self.show_help)
-        m.add_command(label="Запись результатов в файл", command=self.save_file)
+        m.add_command(label="Запись расчётов в файл", command=self.save_file)
+        m.add_command(label="Сохранить граф ДКА (PNG)", command=lambda: self.save_graph("dka"))
+        m.add_command(label="Сохранить граф НКА (PNG)", command=lambda: self.save_graph("nka"))
         m.add_command(label="Очистить журнал", command=self.clear_log)
         self.config(menu=m)
 
@@ -320,6 +322,22 @@ class App(tk.Tk):
         except OSError as e:
             self.error(f"Не удалось записать файл: {e}")
 
+    def save_graph(self, key):
+        if self.dka is None:
+            messagebox.showwarning("Сохранение графа", "Сначала постройте автомат (Расчёты → Построить ДКА).")
+            return
+        builder = dka_graph if key == "dka" else nka_graph
+        obj = self.dka if key == "dka" else self.nka
+        path = filedialog.asksaveasfilename(defaultextension=".png", filetypes=[("PNG-изображение", "*.png")])
+        if not path:
+            return
+        try:
+            png = render_png(builder(obj))
+            with open(path, "wb") as f:
+                f.write(png)
+            self.status.set(f"Граф сохранён: {path}")
+        except Exception as e:
+            self.error(f"Не удалось сохранить граф: {e}")
 
 if __name__ == "__main__":
     App().mainloop()
